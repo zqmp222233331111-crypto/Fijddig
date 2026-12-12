@@ -74,13 +74,29 @@ class VideoProcessorEngine(private val context: Context) {
             !lower.endsWith(".mp4") && !lower.endsWith(".mov") && !lower.endsWith(".webm")
     }
 
+    private fun openRetrieverDataSource(
+        retriever: MediaMetadataRetriever,
+        uri: Uri
+    ): android.os.ParcelFileDescriptor? {
+        return try {
+            retriever.setDataSource(context, uri)
+            null
+        } catch (primaryErr: Exception) {
+            val pfd = context.contentResolver.openFileDescriptor(uri, "r")
+                ?: throw primaryErr
+            retriever.setDataSource(pfd.fileDescriptor)
+            pfd
+        }
+    }
+
     suspend fun extractMetadata(uri: Uri): VideoMetadata = withContext(Dispatchers.IO) {
         val retriever = MediaMetadataRetriever()
+        var pfd: android.os.ParcelFileDescriptor? = null
         var durationMs = 0L
         var width = 1280
         var height = 720
         try {
-            retriever.setDataSource(context, uri)
+            pfd = openRetrieverDataSource(retriever, uri)
             val hasVideo = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO)
             durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                 ?.toLongOrNull() ?: 0L
@@ -102,6 +118,7 @@ class VideoProcessorEngine(private val context: Context) {
             }
         } finally {
             runCatching { retriever.release() }
+            runCatching { pfd?.close() }
         }
 
         var displayName = "ভিডিও"
@@ -111,12 +128,14 @@ class VideoProcessorEngine(private val context: Context) {
             displayName = file.name
             sizeBytes = file.length()
         } else {
-            context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
-                    if (nameIdx >= 0) displayName = cursor.getString(nameIdx) ?: "ভিডিও"
-                    if (sizeIdx >= 0) sizeBytes = cursor.getLong(sizeIdx)
+            runCatching {
+                context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                        if (nameIdx >= 0) displayName = cursor.getString(nameIdx) ?: "ভিডিও"
+                        if (sizeIdx >= 0) sizeBytes = cursor.getLong(sizeIdx)
+                    }
                 }
             }
         }
@@ -138,8 +157,9 @@ class VideoProcessorEngine(private val context: Context) {
     ): List<Pair<Int, Bitmap>> = withContext(Dispatchers.IO) {
         val frames = mutableListOf<Pair<Int, Bitmap>>()
         val retriever = MediaMetadataRetriever()
+        var pfd: android.os.ParcelFileDescriptor? = null
         try {
-            retriever.setDataSource(context, uri)
+            pfd = openRetrieverDataSource(retriever, uri)
             val safeDurationMs = durationMs.coerceAtLeast(2_000L)
             val actualCount = frameCount.coerceIn(4, 20)
             for (i in 0 until actualCount) {
@@ -162,6 +182,7 @@ class VideoProcessorEngine(private val context: Context) {
             }
         } finally {
             runCatching { retriever.release() }
+            runCatching { pfd?.close() }
         }
         frames
     }
