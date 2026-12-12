@@ -1,16 +1,22 @@
 package com.example
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,6 +25,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Key
@@ -43,6 +50,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -58,6 +66,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
@@ -77,6 +86,7 @@ import com.example.ui.theme.ClipCraftTheme
 import com.example.ui.theme.CyanTrack
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.SlateSurface
+import com.example.ui.theme.SlateSurfaceHigh
 
 const val ROUTE_SHORTS_STUDIO = "shorts_studio"
 const val ROUTE_PRO_EDITOR = "pro_editor"
@@ -92,11 +102,19 @@ private data class StudioDestination(
 )
 
 class MainActivity : ComponentActivity() {
+
+    private lateinit var mainViewModel: MainViewModel
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // STEP 1: Configure Firebase App Check with launch intent BEFORE setContent / ViewModels
         configureAppCheck(this, intent)
+
+        mainViewModel = ViewModelProvider(this)[MainViewModel::class.java]
+        extractSharedVideoUri(intent)?.let { uri ->
+            mainViewModel.handleIncomingSharedVideo(uri)
+        }
 
         enableEdgeToEdge()
         setContent {
@@ -105,10 +123,29 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = ObsidianBg
                 ) {
-                    ClipCraftApp()
+                    ClipCraftApp(viewModel = mainViewModel)
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractSharedVideoUri(intent)?.let { uri ->
+            mainViewModel.handleIncomingSharedVideo(uri)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractSharedVideoUri(intent: Intent?): Uri? {
+        if (intent?.action != Intent.ACTION_SEND) return null
+        val streamUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+        return streamUri ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
     }
 }
 
@@ -164,6 +201,8 @@ fun ClipCraftApp(
 
             val exports by viewModel.exportedVideos.collectAsStateWithLifecycle()
             val previewVideo by viewModel.previewVideo.collectAsStateWithLifecycle()
+            val sharedImportStatus by viewModel.sharedImportStatus.collectAsStateWithLifecycle()
+            val sharedVideoMeta by viewModel.sharedVideoMeta.collectAsStateWithLifecycle()
 
             var showApiDialog by remember { mutableStateOf(false) }
 
@@ -319,15 +358,82 @@ fun ClipCraftApp(
                             }
                         }
 
-                        Box(
+                        Column(
                             modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.TopCenter
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            NavHost(
-                                navController = navController,
-                                startDestination = ROUTE_SHORTS_STUDIO,
-                                modifier = Modifier.widthIn(max = 720.dp)
+                            if (sharedImportStatus != null || sharedVideoMeta != null) {
+                                Surface(
+                                    color = SlateSurfaceHigh,
+                                    border = BorderStroke(1.dp, CyanTrack.copy(alpha = 0.5f)),
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .widthIn(max = 720.dp)
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(
+                                                text = sharedImportStatus
+                                                    ?: "শেয়ার করা ভিডিও রেডি: ${sharedVideoMeta?.displayName.orEmpty()}",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = CyanTrack,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            IconButton(
+                                                onClick = viewModel::dismissSharedBanner,
+                                                modifier = Modifier.size(32.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Close,
+                                                    contentDescription = "বন্ধ করুন",
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                        }
+                                        if (sharedVideoMeta != null) {
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                listOf(
+                                                    ROUTE_PRO_EDITOR to "এডিটর",
+                                                    ROUTE_SHORTS_STUDIO to "শর্টস",
+                                                    ROUTE_BENGALI_DUB to "ডাবিং",
+                                                    ROUTE_VOICE_ISOLATOR to "ভয়েস"
+                                                ).forEach { (route, title) ->
+                                                    TextButton(
+                                                        onClick = {
+                                                            viewModel.dismissSharedBanner()
+                                                            navController.navigate(route) {
+                                                                popUpTo(ROUTE_SHORTS_STUDIO) { saveState = true }
+                                                                launchSingleTop = true
+                                                                restoreState = true
+                                                            }
+                                                        }
+                                                    ) {
+                                                        Text(title)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Box(
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                contentAlignment = Alignment.TopCenter
                             ) {
+                                NavHost(
+                                    navController = navController,
+                                    startDestination = ROUTE_SHORTS_STUDIO,
+                                    modifier = Modifier.widthIn(max = 720.dp)
+                                ) {
                                 composable(ROUTE_SHORTS_STUDIO) {
                                     ShortsStudioScreen(
                                         sourceVideo = shortsSource,
@@ -447,6 +553,7 @@ fun ClipCraftApp(
                                 }
                             }
                         }
+                    }
                     }
                 }
             }

@@ -148,6 +148,58 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _previewVideo = MutableStateFlow<ExportedVideo?>(null)
     val previewVideo: StateFlow<ExportedVideo?> = _previewVideo.asStateFlow()
 
+    // Incoming ACTION_SEND video import status
+    private val _sharedImportStatus = MutableStateFlow<String?>(null)
+    val sharedImportStatus: StateFlow<String?> = _sharedImportStatus.asStateFlow()
+
+    private val _sharedVideoMeta = MutableStateFlow<VideoMetadata?>(null)
+    val sharedVideoMeta: StateFlow<VideoMetadata?> = _sharedVideoMeta.asStateFlow()
+
+    fun dismissSharedBanner() {
+        _sharedImportStatus.value = null
+        _sharedVideoMeta.value = null
+    }
+
+    fun handleIncomingSharedVideo(uri: Uri) {
+        viewModelScope.launch {
+            try {
+                _sharedImportStatus.value = "শেয়ার করা ভিডিও লোড হচ্ছে..."
+                val importedUri = videoEngine.importSharedVideoUri(uri)
+                val meta = videoEngine.extractMetadata(importedUri)
+                _urlError.value = null
+                _aiState.value = AiAnalysisState.Idle
+                _renderState.value = RenderState.Idle
+                _shortsSource.value = meta
+                createInitialManualClip(meta)
+
+                _voiceState.value = VoiceIsolationState.Idle
+                _voiceSource.value = meta
+
+                _dubScriptState.value = DubScriptState.Idle
+                _dubRenderState.value = DubRenderState.Idle
+                _dubSource.value = meta
+
+                _autoCaptionState.value = AutoCaptionState.Idle
+                _proExportState.value = ProExportState.Idle
+                _proProject.value = ProEditorProject(
+                    sourceVideo = meta,
+                    trimStartMs = 0L,
+                    trimEndMs = meta.durationMs.coerceAtLeast(1_000L),
+                    colorGrade = ColorGradePreset.ULTRA_HDR_4K.defaultSettings()
+                )
+
+                _sharedVideoMeta.value = meta
+                _sharedImportStatus.value = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to import shared video", e)
+                _sharedVideoMeta.value = null
+                _sharedImportStatus.value = "শেয়ার করা ভিডিও লোড করা যায়নি: ${e.localizedMessage ?: "অজানা ত্রুটি"}"
+            }
+        }
+    }
+
     fun saveReplicateToken(token: String) {
         viewModelScope.launch {
             prefsRepo.saveReplicateToken(token)

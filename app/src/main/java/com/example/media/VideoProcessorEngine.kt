@@ -89,6 +89,42 @@ class VideoProcessorEngine(private val context: Context) {
         }
     }
 
+    suspend fun importSharedVideoUri(uri: Uri): Uri = withContext(Dispatchers.IO) {
+        if (uri.scheme == "file") return@withContext uri
+        val importsDir = File(context.filesDir, "shared_imports").apply { mkdirs() }
+        // Keep only the newest previous import to prevent storage bloat
+        importsDir.listFiles()
+            ?.sortedByDescending { it.lastModified() }
+            ?.drop(1)
+            ?.forEach { runCatching { it.delete() } }
+
+        var ext = "mp4"
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (nameIdx >= 0) {
+                            val name = cursor.getString(nameIdx).orEmpty()
+                            val candidate = name.substringAfterLast('.', "").lowercase()
+                            if (candidate.length in 2..5 && candidate.all { it.isLetterOrDigit() }) {
+                                ext = candidate
+                            }
+                        }
+                    }
+                }
+        }
+
+        val outFile = File(importsDir, "shared_${System.currentTimeMillis()}.$ext")
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            outFile.outputStream().use { output ->
+                input.copyTo(output, bufferSize = 64 * 1024)
+            }
+        } ?: throw IllegalStateException("শেয়ার করা ভিডিও ফাইলটি পড়া যায়নি।")
+
+        Uri.fromFile(outFile)
+    }
+
     suspend fun extractMetadata(uri: Uri): VideoMetadata = withContext(Dispatchers.IO) {
         val retriever = MediaMetadataRetriever()
         var pfd: android.os.ParcelFileDescriptor? = null
