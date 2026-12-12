@@ -159,7 +159,7 @@ fun VoiceIsolatorScreen(
                 Text("যে ভিডিওর ব্যাকগ্রাউন্ড সাউন্ড রিমুভ করবেন:", style = MaterialTheme.typography.titleMedium)
 
                 VideoPickerButtons(
-                    primaryLabel = "গ্যালারি ও ভিডিও অ্যাপ থেকে বাছুন",
+                    primaryLabel = "স্টোরেজ ও ফোল্ডার থেকে ভিডিও বাছুন",
                     primaryContainerColor = AmberVoice,
                     primaryContentColor = ObsidianBg,
                     primaryTestTag = "voice_pick_video_button",

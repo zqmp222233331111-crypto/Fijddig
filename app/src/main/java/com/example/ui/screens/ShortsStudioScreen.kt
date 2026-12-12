@@ -176,7 +176,7 @@ fun ShortsStudioScreen(
                 }
 
                 VideoPickerButtons(
-                    primaryLabel = "গ্যালারি ও ভিডিও অ্যাপ থেকে বাছুন",
+                    primaryLabel = "স্টোরেজ ও ফোল্ডার থেকে ভিডিও বাছুন",
                     primaryContainerColor = MaterialTheme.colorScheme.primary,
                     primaryContentColor = MaterialTheme.colorScheme.onPrimary,
                     primaryTestTag = "pick_gallery_video_button",

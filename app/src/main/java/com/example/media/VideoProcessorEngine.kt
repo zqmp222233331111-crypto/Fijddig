@@ -81,8 +81,12 @@ class VideoProcessorEngine(private val context: Context) {
         var height = 720
         try {
             retriever.setDataSource(context, uri)
+            val hasVideo = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO)
             durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                 ?.toLongOrNull() ?: 0L
+            if (hasVideo != "yes" && durationMs <= 0L) {
+                throw IllegalArgumentException("এটি সঠিক ভিডিও ফাইল নয়। অনুগ্রহ করে .mp4, .mkv বা .mov ভিডিও বাছুন।")
+            }
             val rawW = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
                 ?.toIntOrNull() ?: 1280
             val rawH = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)

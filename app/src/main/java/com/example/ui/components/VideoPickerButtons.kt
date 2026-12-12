@@ -1,9 +1,14 @@
 package com.example.ui.components
 
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,8 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -33,6 +38,39 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.theme.CyanTrack
 import com.example.ui.theme.ObsidianBg
 
+private class InternalStorageVideoDocumentContract : ActivityResultContracts.OpenDocument() {
+    override fun createIntent(context: Context, input: Array<String>): Intent {
+        return super.createIntent(context, input).apply {
+            putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                putExtra(
+                    DocumentsContract.EXTRA_INITIAL_URI,
+                    Uri.parse("content://com.android.externalstorage.documents/document/primary%3A")
+                )
+            }
+        }
+    }
+}
+
+private class ChooserGetVideoContentContract : ActivityResultContract<String, Uri?>() {
+    override fun createIntent(context: Context, input: String): Intent {
+        val base = Intent(Intent.ACTION_GET_CONTENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = input
+            putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf("video/*", "video/x-matroska", "application/octet-stream")
+            )
+            putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+        }
+        return Intent.createChooser(base, "ভিডিও বাছার জন্য My Files বা অ্যাপ বাছুন")
+    }
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? {
+        return if (resultCode == Activity.RESULT_OK) intent?.data else null
+    }
+}
+
 @Composable
 fun VideoPickerButtons(
     primaryLabel: String,
@@ -43,16 +81,8 @@ fun VideoPickerButtons(
 ) {
     val context = LocalContext.current
 
-    val getContentLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri ->
-        if (uri != null) {
-            onVideoPicked(uri)
-        }
-    }
-
-    val openDocumentLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
+    val storageFolderLauncher = rememberLauncherForActivityResult(
+        contract = InternalStorageVideoDocumentContract()
     ) { uri ->
         if (uri != null) {
             runCatching {
@@ -61,6 +91,14 @@ fun VideoPickerButtons(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             }
+            onVideoPicked(uri)
+        }
+    }
+
+    val chooserLauncher = rememberLauncherForActivityResult(
+        contract = ChooserGetVideoContentContract()
+    ) { uri ->
+        if (uri != null) {
             onVideoPicked(uri)
         }
     }
@@ -75,7 +113,10 @@ fun VideoPickerButtons(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
-            onClick = { getContentLauncher.launch("video/*") },
+            onClick = {
+                // Use */* so .mp4, .mkv, .mov, .ts and Download/Movie folders are never hidden or greyed out
+                storageFolderLauncher.launch(arrayOf("*/*"))
+            },
             colors = ButtonDefaults.buttonColors(
                 containerColor = primaryContainerColor,
                 contentColor = primaryContentColor
@@ -86,7 +127,7 @@ fun VideoPickerButtons(
                 .testTag(primaryTestTag),
             shape = RoundedCornerShape(14.dp)
         ) {
-            Icon(Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(primaryLabel)
         }
@@ -95,6 +136,17 @@ fun VideoPickerButtons(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            OutlinedButton(
+                onClick = { chooserLauncher.launch("*/*") },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(44.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.Apps, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("My Files / অ্যাপ", maxLines = 1)
+            }
             OutlinedButton(
                 onClick = {
                     photoPickerLauncher.launch(
@@ -108,23 +160,12 @@ fun VideoPickerButtons(
             ) {
                 Icon(Icons.Default.VideoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("ফটো পিকার", maxLines = 1)
-            }
-            OutlinedButton(
-                onClick = { openDocumentLauncher.launch(arrayOf("video/*")) },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("ফোল্ডার / ফাইল", maxLines = 1)
+                Text("গ্যালারি পিকার", maxLines = 1)
             }
         }
 
         Text(
-            text = "টিপস: স্ক্রিনে \"Recent / No items\" দেখালে উপরের বাম কোণার ☰ মেনু থেকে Videos, Gallery বা Downloads বাছুন।",
+            text = "ফোল্ডার খুললে Download / Movies / DCIM বা বাম কোণার ☰ থেকে My Files বেছে যেকোনো ভিডিও (.mp4, .mkv) নিন।",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

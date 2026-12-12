@@ -266,7 +266,7 @@ fun ProEditorScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 VideoPickerButtons(
-                    primaryLabel = if (project.sourceVideo == null) "গ্যালারি ও ভিডিও অ্যাপ থেকে বাছুন" else "অন্য ভিডিও পাল্টান",
+                    primaryLabel = if (project.sourceVideo == null) "স্টোরেজ ও ফোল্ডার থেকে ভিডিও বাছুন" else "অন্য ভিডিও পাল্টান",
                     primaryContainerColor = CyanTrack,
                     primaryContentColor = ObsidianBg,
                     primaryTestTag = "pro_editor_pick_video",

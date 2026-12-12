@@ -175,7 +175,7 @@ fun BengaliDubScreen(
                 Text("১. যে ক্লিপটি ডাব করবেন:", style = MaterialTheme.typography.titleMedium)
 
                 VideoPickerButtons(
-                    primaryLabel = "গ্যালারি ও ভিডিও অ্যাপ থেকে বাছুন",
+                    primaryLabel = "স্টোরেজ ও ফোল্ডার থেকে ভিডিও বাছুন",
                     primaryContainerColor = CyanTrack,
                     primaryContentColor = ObsidianBg,
                     primaryTestTag = "dub_pick_video_button",
