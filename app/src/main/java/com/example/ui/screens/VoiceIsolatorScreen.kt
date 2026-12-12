@@ -1,9 +1,6 @@
 package com.example.ui.screens
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -55,6 +52,7 @@ import com.example.model.ExportedVideo
 import com.example.model.VideoMetadata
 import com.example.model.VoiceIsolationState
 import com.example.model.VoiceIsolationStep
+import com.example.ui.components.VideoPickerButtons
 import com.example.ui.components.formatFileSize
 import com.example.ui.components.formatSeconds
 import com.example.ui.components.shareExportedVideo
@@ -79,13 +77,6 @@ fun VoiceIsolatorScreen(
     onPreviewExport: (ExportedVideo) -> Unit
 ) {
     val context = LocalContext.current
-    val videoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            onPickVideoUri(uri)
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -167,26 +158,13 @@ fun VoiceIsolatorScreen(
             ) {
                 Text("যে ভিডিওর ব্যাকগ্রাউন্ড সাউন্ড রিমুভ করবেন:", style = MaterialTheme.typography.titleMedium)
 
-                Button(
-                    onClick = {
-                        videoPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
-                        )
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AmberVoice,
-                        contentColor = ObsidianBg
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("voice_pick_video_button"),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("গ্যালারি থেকে ভিডিও বাছুন")
-                }
+                VideoPickerButtons(
+                    primaryLabel = "গ্যালারি ও ভিডিও অ্যাপ থেকে বাছুন",
+                    primaryContainerColor = AmberVoice,
+                    primaryContentColor = ObsidianBg,
+                    primaryTestTag = "voice_pick_video_button",
+                    onVideoPicked = onPickVideoUri
+                )
 
                 if (recentExports.isNotEmpty()) {
                     Text(

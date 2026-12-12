@@ -2,9 +2,6 @@ package com.example.ui.screens
 
 import android.net.Uri
 import android.view.ViewGroup
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -90,6 +87,7 @@ import com.example.model.EditorTextOverlay
 import com.example.model.ExportedVideo
 import com.example.model.ProEditorProject
 import com.example.model.ProExportState
+import com.example.ui.components.VideoPickerButtons
 import com.example.ui.components.formatSeconds
 import com.example.ui.components.shareExportedVideo
 import com.example.ui.theme.AmberVoice
@@ -142,14 +140,6 @@ fun ProEditorScreen(
 ) {
     val context = LocalContext.current
     var activeTab by remember { mutableStateOf(ProEditorTab.FILTERS) }
-
-    val videoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            onPickVideoUri(uri)
-        }
-    }
 
     // Lock-free atomic state shared with GPU shader & CanvasOverlay for 60fps real-time preview
     val liveColorRef = remember { AtomicReference(project.colorGrade) }
@@ -275,26 +265,13 @@ fun ProEditorScreen(
                 modifier = Modifier.padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Button(
-                    onClick = {
-                        videoPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
-                        )
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CyanTrack,
-                        contentColor = ObsidianBg
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("pro_editor_pick_video"),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (project.sourceVideo == null) "গ্যালারি থেকে ভিডিও বাছুন" else "অন্য ভিডিও পাল্টান")
-                }
+                VideoPickerButtons(
+                    primaryLabel = if (project.sourceVideo == null) "গ্যালারি ও ভিডিও অ্যাপ থেকে বাছুন" else "অন্য ভিডিও পাল্টান",
+                    primaryContainerColor = CyanTrack,
+                    primaryContentColor = ObsidianBg,
+                    primaryTestTag = "pro_editor_pick_video",
+                    onVideoPicked = onPickVideoUri
+                )
 
                 if (recentExports.isNotEmpty()) {
                     LazyRow(

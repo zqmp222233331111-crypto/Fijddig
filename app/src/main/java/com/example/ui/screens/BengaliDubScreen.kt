@@ -1,9 +1,6 @@
 package com.example.ui.screens
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +59,7 @@ import com.example.model.DubScriptState
 import com.example.model.DubVoiceType
 import com.example.model.ExportedVideo
 import com.example.model.VideoMetadata
+import com.example.ui.components.VideoPickerButtons
 import com.example.ui.components.formatFileSize
 import com.example.ui.components.formatSeconds
 import com.example.ui.components.shareExportedVideo
@@ -100,13 +98,6 @@ fun BengaliDubScreen(
         customLanguage.trim().ifBlank { "অন্য ভাষা" }
     } else {
         selectedLanguage.labelBn
-    }
-    val videoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            onPickVideoUri(uri)
-        }
     }
 
     Column(
@@ -183,26 +174,13 @@ fun BengaliDubScreen(
             ) {
                 Text("১. যে ক্লিপটি ডাব করবেন:", style = MaterialTheme.typography.titleMedium)
 
-                Button(
-                    onClick = {
-                        videoPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
-                        )
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CyanTrack,
-                        contentColor = ObsidianBg
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("dub_pick_video_button"),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("গ্যালারি থেকে ক্লিপ বাছুন")
-                }
+                VideoPickerButtons(
+                    primaryLabel = "গ্যালারি ও ভিডিও অ্যাপ থেকে বাছুন",
+                    primaryContainerColor = CyanTrack,
+                    primaryContentColor = ObsidianBg,
+                    primaryTestTag = "dub_pick_video_button",
+                    onVideoPicked = onPickVideoUri
+                )
 
                 if (recentExports.isNotEmpty()) {
                     Text(

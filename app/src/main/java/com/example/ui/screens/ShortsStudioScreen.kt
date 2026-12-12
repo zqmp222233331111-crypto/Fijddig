@@ -1,9 +1,6 @@
 package com.example.ui.screens
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -98,6 +95,7 @@ import com.example.model.FocusRegion
 import com.example.model.RenderState
 import com.example.model.ShotCut
 import com.example.model.VideoMetadata
+import com.example.ui.components.VideoPickerButtons
 import com.example.ui.components.formatFileSize
 import com.example.ui.components.formatSeconds
 import com.example.ui.components.shareExportedVideo
@@ -140,13 +138,6 @@ fun ShortsStudioScreen(
     onPreviewExport: (ExportedVideo) -> Unit
 ) {
     val context = LocalContext.current
-    val videoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            onPickVideoUri(uri)
-        }
-    }
 
     val selectedClip = clips.firstOrNull { it.id == selectedClipId }
     val selectedShot = selectedClip?.shots?.firstOrNull { it.id == selectedShotId }
@@ -184,22 +175,13 @@ fun ShortsStudioScreen(
                     }
                 }
 
-                Button(
-                    onClick = {
-                        videoPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
-                        )
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("pick_gallery_video_button"),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("গ্যালারি থেকে ভিডিও বাছুন")
-                }
+                VideoPickerButtons(
+                    primaryLabel = "গ্যালারি ও ভিডিও অ্যাপ থেকে বাছুন",
+                    primaryContainerColor = MaterialTheme.colorScheme.primary,
+                    primaryContentColor = MaterialTheme.colorScheme.onPrimary,
+                    primaryTestTag = "pick_gallery_video_button",
+                    onVideoPicked = onPickVideoUri
+                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
