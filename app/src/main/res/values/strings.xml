@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">ClipCraft</string>
+    <string name="setup_title">API সেটআপ</string>
+    <string name="setup_subtitle">ব্যাকগ্রাউন্ড সাউন্ড রিমুভাল (ভয়েস আইসোলেশন) চালানোর জন্য আপনার ১টি Replicate API Key দিন। Gemini AI অটোমেটিক চলবে—কোনো আলাদা Key লাগবে না।</string>
+    <string name="api_key_label">Replicate API Token (r8_...)</string>
+    <string name="api_key_placeholder">r8_xxxxxxxxxxxxxxxxxxxx</string>
+    <string name="create_api_key_btn">API Key তৈরি করুন</string>
+    <string name="save_and_enter_btn">সংরক্ষণ করে প্রবেশ করুন</string>
+    <string name="tab_shorts_studio">স্মার্ট শর্টস</string>
+    <string name="tab_voice_isolator">ভয়েস রিমুভার</string>
+    <string name="tab_exports">আমার ক্লিপ</string>
+    <string name="pick_video_gallery">গ্যালারি থেকে ভিডিও বাছুন</string>
+    <string name="paste_video_link">ডাইরেক্ট ভিডিও লিংক পেস্ট করুন (.mp4)</string>
+    <string name="load_link_btn">লিংক লোড করুন</string>
+    <string name="analyze_clips_btn">AI দিয়ে ৩০ সেকেন্ডের ক্লিপ খুঁজুন</string>
+    <string name="render_shorts_btn">৯:১৬ শর্টস রেন্ডার ও সেভ করুন</string>
+    <string name="isolate_voice_btn">সব ব্যাকগ্রাউন্ড রিমুভ করে শুধু ভয়েস রাখুন</string>
+    <string name="api_settings_title">API Key সেটিংস</string>
+</resources>

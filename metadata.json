@@ -1,0 +1,6 @@
+{
+  "name": "ClipCraft",
+  "description": "AI smart shot-cutting 30s Shorts editor and pure voice isolator for Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
